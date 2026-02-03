@@ -232,7 +232,7 @@ class ModelManager:
 
     def _load_real_model(self, model_id: str, weights_path: Path) -> Dict[str, Any]:
         """
-        Load real Qwen3-TTS model using transformers library.
+        Load real Qwen3-TTS model using qwen-tts library.
 
         Args:
             model_id: Model ID
@@ -244,23 +244,31 @@ class ModelManager:
         Raises:
             Exception: If model loading fails
         """
-        if not HAS_TRANSFORMERS:
-            raise RuntimeError("transformers library not available")
-
         try:
-            # Load model and tokenizer from weights
+            import torch
+            from qwen_tts import Qwen3TTSModel
+
             model_path = str(weights_path)
-            model = AutoModel.from_pretrained(model_path, trust_remote_code=True)
-            tokenizer = AutoTokenizer.from_pretrained(model_path, trust_remote_code=True)
+            logger.info(f"Loading Qwen3-TTS model from {model_path}")
+
+            # Load using qwen-tts library
+            model = Qwen3TTSModel.from_pretrained(
+                model_path,
+                device_map="cpu" if not torch.cuda.is_available() else "cuda:0",
+                dtype=torch.float32,
+            )
 
             return {
                 "id": model_id,
                 "config": settings.AVAILABLE_MODELS[model_id],
                 "mock": False,
                 "model": model,
-                "tokenizer": tokenizer,
                 "model_path": model_path,
+                "framework": "qwen-tts",
             }
+        except ImportError:
+            logger.error("qwen-tts library not installed. Install with: pip install qwen-tts")
+            raise RuntimeError("qwen-tts library required for real model loading")
         except Exception as e:
             logger.error(f"Error loading real model {model_id} from {weights_path}: {e}")
             raise
@@ -304,7 +312,7 @@ class ModelManager:
         model = self.models[model_id]
 
         # If real model is available, use it
-        if not model.get("mock", True) and HAS_TRANSFORMERS:
+        if not model.get("mock", True):
             try:
                 return self._real_synthesize(
                     model=model,
@@ -333,7 +341,7 @@ class ModelManager:
         temperature: float,
     ) -> np.ndarray:
         """
-        Real synthesis using loaded Qwen3-TTS model.
+        Real synthesis using Qwen3-TTS model.
 
         Args:
             model: Loaded model dict
@@ -347,53 +355,75 @@ class ModelManager:
         Returns:
             Audio samples as numpy array
         """
-        if not HAS_TORCH:
-            logger.warning("torch not available, falling back to mock synthesis")
-            return self._mock_synthesize(text, speed)
-
         try:
-            transformer_model = model.get("model")
-            tokenizer = model.get("tokenizer")
+            qwen_model = model.get("model")
+            framework = model.get("framework", "")
 
-            if transformer_model is None or tokenizer is None:
-                logger.error("Model or tokenizer not properly loaded")
+            if qwen_model is None:
+                logger.error("Model not properly loaded")
                 return self._mock_synthesize(text, speed)
 
-            # Prepare input for the model
-            inputs = tokenizer(text, return_tensors="pt")
+            # Map language code to full name
+            language_map = {
+                "zh": "Chinese",
+                "en": "English",
+                "ja": "Japanese",
+                "ko": "Korean",
+                "de": "German",
+                "fr": "French",
+                "ru": "Russian",
+                "pt": "Portuguese",
+                "es": "Spanish",
+                "it": "Italian",
+            }
+            full_language = language_map.get(language, "English")
 
-            # Add voice description if provided (voice design mode)
+            # Generate using qwen-tts library
             if voice_description:
-                # For voice design, we use the natural language description
-                voice_prompt = voice_description
-            elif speaker_id:
-                # For custom voice, use speaker information
-                voice_prompt = f"Speaker {speaker_id}"
-            else:
-                voice_prompt = "Default voice"
-
-            # Generate speech using the model
-            with torch.no_grad():
-                outputs = transformer_model.generate(
-                    **inputs,
-                    max_length=2048,
+                # Voice Design mode
+                logger.debug(f"Generating voice design: {voice_description[:50]}...")
+                wavs, sr = qwen_model.generate_voice_design(
+                    text=text,
+                    instruct=voice_description,
+                    language=full_language,
+                    non_streaming_mode=True,
                     temperature=temperature,
-                    top_p=0.95,
+                )
+            elif speaker_id:
+                # Custom Voice mode
+                logger.debug(f"Generating custom voice with speaker: {speaker_id}")
+                wavs, sr = qwen_model.generate_custom_voice(
+                    text=text,
+                    speaker=speaker_id,
+                    language=full_language,
+                    non_streaming_mode=True,
+                    temperature=temperature,
+                )
+            else:
+                # Default voice design with neutral description
+                logger.debug("Generating with default voice")
+                wavs, sr = qwen_model.generate_voice_design(
+                    text=text,
+                    instruct="A natural and clear voice.",
+                    language=full_language,
+                    non_streaming_mode=True,
+                    temperature=temperature,
                 )
 
-            # Convert outputs to audio samples
-            audio = outputs.cpu().numpy().astype(np.float32)
+            # Convert to float32 if needed
+            audio = np.array(wavs[0], dtype=np.float32)
 
             # Normalize audio to [-1, 1] range
             if audio.size > 0:
                 max_val = np.abs(audio).max()
                 if max_val > 0:
-                    audio = audio / max_val
+                    audio = audio / (max_val + 1e-7)
 
-            # Apply speed adjustment
-            if speed != 1.0:
+            # Apply speed adjustment if needed
+            if speed != 1.0 and speed > 0:
                 audio = self._adjust_speed(audio, speed)
 
+            logger.debug(f"Generated audio: {audio.shape}, sr: {sr}")
             return audio
 
         except Exception as e:
