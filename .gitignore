@@ -1,0 +1,58 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Project-specific
+models/weights/  # Large model files not in repo
+outputs/synthesis/
+uploads/
+logs/
+*.log
+.env
+.env.local
+
+# Ralph
+.ralph/logs/
+.ralph/.circuit_breaker_state
+.ralph/.exit_signals
+.ralph/.call_count
+.ralph/.ralph_session
+.ralph/.last_reset
+.ralph/live.log
+.ralph/status.json
+.ralph/.circuit_breaker_history
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/

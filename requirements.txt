@@ -1,0 +1,34 @@
+# Core dependencies
+fastapi==0.104.1
+uvicorn[standard]==0.24.0
+pydantic==2.4.2
+python-multipart==0.0.6
+
+# ML/AI dependencies
+torch==2.0.1
+torchaudio==2.0.2
+numpy==1.24.3
+librosa==0.10.0
+soundfile==0.12.1
+
+# Optional: Qwen3-TTS library (when available)
+# qwen-tts==0.1.0
+
+# Testing dependencies
+pytest==7.4.3
+pytest-asyncio==0.21.1
+pytest-httpx==0.25.1
+pytest-cov==4.1.0
+httpx==0.25.1
+
+# Load testing
+locust==2.16.1
+
+# Development dependencies
+black==23.11.0
+flake8==6.1.0
+isort==5.12.0
+mypy==1.7.0
+
+# Utilities
+python-dotenv==1.0.0
