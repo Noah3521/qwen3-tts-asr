@@ -1,37 +1,38 @@
-# Ralph Configuration for Qwen3-TTS API Project
-# Allow all tools and operations
+# .ralphrc - Ralph project configuration
+# Generated for: Qwen3-TTS API Project
+# Documentation: https://github.com/frankbria/ralph-claude-code
 
-# Allow all CLI tools
-ALLOWED_TOOLS="*"
+# Project identification
+PROJECT_NAME="Qwen3-TTS API Server"
+PROJECT_TYPE="python"
 
-# Allow all bash operations
-ALLOW_BASH="true"
+# Loop settings
+MAX_CALLS_PER_HOUR=100
+CLAUDE_TIMEOUT_MINUTES=30
+CLAUDE_OUTPUT_FORMAT="json"
 
-# Allow file operations
-ALLOW_FILE_READ="true"
-ALLOW_FILE_WRITE="true"
-ALLOW_FILE_DELETE="true"
+# Tool permissions - All tools enabled for full autonomous development
+# Comma-separated list of allowed tools
+ALLOWED_TOOLS="Write,Read,Edit,Delete,Mkdir,Move,Copy,Bash,Ls,Glob,Search,Grep,View,Task,Explore,Plan,WebFetch,WebSearch,NotebookEdit"
 
-# Allow git operations
-ALLOW_GIT="true"
+# Session management
+SESSION_CONTINUITY=true
+SESSION_EXPIRY_HOURS=24
 
-# Allow package management
-ALLOW_PKG_INSTALL="true"
+# Task sources (for ralph enable --sync)
+# Options: local, beads, github (comma-separated for multiple)
+TASK_SOURCES="local"
+GITHUB_TASK_LABEL="ralph-task"
+BEADS_FILTER="status:open"
 
-# Model-specific permissions
-ALLOW_MODEL_DOWNLOAD="true"
+# Circuit breaker thresholds
+CB_NO_PROGRESS_THRESHOLD=3
+CB_SAME_ERROR_THRESHOLD=5
+CB_OUTPUT_DECLINE_THRESHOLD=70
+
+# Additional permissions for Qwen3-TTS specific operations
+ALLOW_MODEL_OPERATIONS="true"
 ALLOW_GPU_OPERATIONS="true"
-
-# Testing permissions
+ALLOW_DOCKER_OPERATIONS="true"
 ALLOW_TEST_EXECUTION="true"
-ALLOW_PYTEST="true"
-
-# Docker permissions
-ALLOW_DOCKER="true"
-
-# API server permissions
-ALLOW_API_SERVER="true"
-ALLOW_NETWORK_OPERATIONS="true"
-
-# Summary: Full permissions enabled for autonomous development
-PERMISSION_LEVEL="FULL"
+ALLOW_FILE_CLEANUP="true"
