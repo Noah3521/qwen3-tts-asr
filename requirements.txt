@@ -11,6 +11,11 @@ numpy==1.24.3
 librosa==0.10.0
 soundfile==0.12.1
 
+# Real model support
+transformers==4.34.1
+safetensors==0.4.0
+accelerate==0.25.0
+
 # Optional: Qwen3-TTS library (when available)
 # qwen-tts==0.1.0
 
