@@ -99,8 +99,8 @@ class ModelManager:
 
             # Try to load real model if transformers is available
             if HAS_TRANSFORMERS:
-                weights_path = settings.get_model_weights_dir() / settings.AVAILABLE_MODELS[model_id]["name"]
-                if weights_path.exists():
+                weights_path = self._find_model_weights(model_id)
+                if weights_path and weights_path.exists():
                     try:
                         model = self._load_real_model(model_id, weights_path)
                         self.models[model_id] = model
@@ -111,7 +111,7 @@ class ModelManager:
                     except Exception as e:
                         logger.warning(f"Failed to load real model {model_id}: {e}, falling back to mock")
                 else:
-                    logger.debug(f"Model weights not found at {weights_path}, using mock model")
+                    logger.debug(f"Model weights not found for {model_id}, using mock model")
             else:
                 logger.debug(f"transformers not available, using mock model for {model_id}")
 
@@ -123,6 +123,41 @@ class ModelManager:
 
             logger.info(f"Successfully loaded model {model_id} (mock mode)")
             return model
+
+    def _find_model_weights(self, model_id: str) -> Optional[Path]:
+        """
+        Find model weights directory, checking multiple locations.
+
+        Args:
+            model_id: Model ID to find
+
+        Returns:
+            Path to model weights directory, or None if not found
+        """
+        model_name = settings.AVAILABLE_MODELS[model_id]["name"]
+        weights_dir = settings.get_model_weights_dir()
+
+        # Check 1: Simple path (direct model directory)
+        simple_path = weights_dir / model_name
+        if simple_path.exists():
+            logger.debug(f"Found model weights at simple path: {simple_path}")
+            return simple_path
+
+        # Check 2: HuggingFace cache structure (models--Org--ModelName/snapshots/hash)
+        # The Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign becomes models--Qwen--Qwen3-TTS-12Hz-1.7B-VoiceDesign
+        hf_cache_dir = weights_dir / f"models--Qwen--{model_name}"
+        if hf_cache_dir.exists():
+            # Find the snapshot directory
+            snapshots_dir = hf_cache_dir / "snapshots"
+            if snapshots_dir.exists():
+                snapshot_dirs = list(snapshots_dir.iterdir())
+                if snapshot_dirs:
+                    model_path = snapshot_dirs[0]  # Use first snapshot
+                    logger.debug(f"Found model weights at HF cache path: {model_path}")
+                    return model_path
+
+        logger.debug(f"Model weights not found for {model_id}")
+        return None
 
     def unload_model(self, model_id: str) -> bool:
         """
