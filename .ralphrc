@@ -1,0 +1,37 @@
+# Ralph Configuration for Qwen3-TTS API Project
+# Allow all tools and operations
+
+# Allow all CLI tools
+ALLOWED_TOOLS="*"
+
+# Allow all bash operations
+ALLOW_BASH="true"
+
+# Allow file operations
+ALLOW_FILE_READ="true"
+ALLOW_FILE_WRITE="true"
+ALLOW_FILE_DELETE="true"
+
+# Allow git operations
+ALLOW_GIT="true"
+
+# Allow package management
+ALLOW_PKG_INSTALL="true"
+
+# Model-specific permissions
+ALLOW_MODEL_DOWNLOAD="true"
+ALLOW_GPU_OPERATIONS="true"
+
+# Testing permissions
+ALLOW_TEST_EXECUTION="true"
+ALLOW_PYTEST="true"
+
+# Docker permissions
+ALLOW_DOCKER="true"
+
+# API server permissions
+ALLOW_API_SERVER="true"
+ALLOW_NETWORK_OPERATIONS="true"
+
+# Summary: Full permissions enabled for autonomous development
+PERMISSION_LEVEL="FULL"
