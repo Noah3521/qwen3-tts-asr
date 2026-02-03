@@ -157,37 +157,47 @@
   - [ ] File sizes realistic ✅
   - [ ] All 3 prompt styles work ✅
 
-### Bug Fixes - HIGH PRIORITY
-- [ ] **BUG-FIX-001**: Pydantic V2 Compatibility Issues
-  - [ ] Migrate @validator to @field_validator in src/api/schemas.py
-  - [ ] Add ConfigDict to all schema classes (6 models)
-  - [ ] Update imports: pydantic.validator → pydantic.field_validator
-  - [ ] Files affected: src/api/schemas.py
-  - [ ] Estimated effort: 20 minutes
+### Bug Fixes - COMPLETED ✅
+- [x] **BUG-FIX-001**: Pydantic V2 Compatibility Issues
+  - [x] Migrate @validator to @field_validator in src/api/schemas.py
+  - [x] Add ConfigDict to all schema classes (5 models)
+  - [x] Update imports: pydantic.validator → pydantic.field_validator
+  - [x] Files affected: src/api/schemas.py
+  - [x] Completed in one session
   - See .ralph/specs/bug_fixes.md for detailed instructions
 
-- [ ] **BUG-FIX-002**: JSON Serialization Error in Error Responses
-  - [ ] Fix validation_exception_handler in src/main.py
-  - [ ] Convert Pydantic ValidationError to JSON-serializable format
-  - [ ] Implement get_error_code_from_validation_error() function
-  - [ ] Files affected: src/main.py (lines 90-96)
-  - [ ] Estimated effort: 15 minutes
+- [x] **BUG-FIX-002**: JSON Serialization Error in Error Responses
+  - [x] Fix validation_exception_handler in src/main.py
+  - [x] Convert Pydantic ValidationError to JSON-serializable format
+  - [x] Implement get_error_code_from_validation_error() function
+  - [x] Files affected: src/main.py
+  - [x] Completed in one session
   - See .ralph/specs/bug_fixes.md for code examples
 
-- [ ] **BUG-FIX-003**: Error Code Mapping for Validation Errors
-  - [ ] Map specific validation errors to error codes:
+- [x] **BUG-FIX-003**: Error Code Mapping for Validation Errors
+  - [x] Map specific validation errors to error codes:
     - voice_description errors → INVALID_VOICE_DESCRIPTION
     - text errors → INVALID_TEXT
     - language errors → INVALID_LANGUAGE
     - speed/temperature errors → INVALID_PARAMETER
-  - [ ] Files affected: src/main.py
-  - [ ] Estimated effort: 10 minutes
+  - [x] Files affected: src/main.py
+  - [x] Handles "body." prefix in Pydantic error locations
   - See .ralph/specs/bug_fixes.md Section "Issue #3"
 
-- [ ] **VERIFY**: Run tests after fixes
-  - [ ] `python3 -m pytest tests/integration/test_api_endpoints.py::TestErrorHandling -v`
-  - [ ] `python3 -m pytest tests/integration/test_synthesis_endpoints.py::TestVoiceDesignSynthesis -v`
-  - [ ] Target: 121/121 tests passing ✅
+- [x] **BUG-FIX-004**: HTTP Exception Handler for 404
+  - [x] Added custom HTTPException handler in src/main.py
+  - [x] Returns proper error response format with status, error_code, message
+  - [x] Maps 404 errors to error_code "NOT_FOUND"
+
+- [x] **BUG-FIX-005**: Timestamp Timezone Issue
+  - [x] Updated health endpoint to use timezone-aware datetime
+  - [x] Changed from datetime.utcnow() to datetime.now(timezone.utc)
+  - [x] Files affected: src/api/routes/health.py
+
+- [x] **VERIFY**: Run tests after fixes
+  - [x] `python3 -m pytest tests/integration/test_api_endpoints.py::TestErrorHandling -v` ✅
+  - [x] `python3 -m pytest tests/integration/test_synthesis_endpoints.py::TestVoiceDesignSynthesis -v` ✅
+  - [x] `python3 -m pytest tests/ -v` = 121/121 tests passing ✅
 
 ### Testing - In Progress
 - [x] **TEST-IMPL-003**: Endpoint integration tests
