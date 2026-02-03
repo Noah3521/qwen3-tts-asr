@@ -80,6 +80,82 @@
   - [x] Implement DELETE /audio/{audio_id} endpoint
   - [x] Created src/api/routes/audio.py (130 lines)
 
+### Real Model Integration - CRITICAL PRIORITY 🔥
+- [ ] **REAL-MODEL-001**: Install Real Model Weights
+  - [ ] Create models/weights directory
+  - [ ] Download Qwen3-TTS-12Hz-1.7B-VoiceDesign from Hugging Face
+  - [ ] Verify model.safetensors exists (~3.4GB)
+  - [ ] Verify config.json exists
+  - [ ] Estimated time: 30-45 minutes (depending on internet speed)
+  - See: .ralph/specs/real_model_integration.md Section "Phase 1"
+
+- [ ] **REAL-MODEL-002**: Update ModelManager for Real Models
+  - [ ] Modify src/models/model_manager.py
+  - [ ] Add torch, transformers imports
+  - [ ] Implement AutoModel.from_pretrained() loading
+  - [ ] Add device management (CUDA/CPU)
+  - [ ] Implement synthesize() method using real model
+  - [ ] Remove mock model support
+  - [ ] Expected lines changed: ~80 lines
+  - See: .ralph/specs/real_model_integration.md Section "Phase 2"
+
+- [ ] **REAL-MODEL-003**: Update synthesis.py Endpoints
+  - [ ] Replace generate_mock_audio() calls with manager.synthesize()
+  - [ ] Update synthesize_voice_design() endpoint
+  - [ ] Update synthesize_custom_voice() endpoint
+  - [ ] Update synthesize_voice_clone() endpoint
+  - [ ] Remove generate_mock_audio() function (no longer needed)
+  - [ ] Expected lines changed: ~50 lines
+  - See: .ralph/specs/real_model_integration.md Section "Phase 3"
+
+- [ ] **REAL-MODEL-004**: Install Dependencies
+  - [ ] Update requirements.txt with torch, transformers, safetensors, accelerate
+  - [ ] Run: pip install -r requirements.txt
+  - [ ] Verify: python3 -c "import torch; print(torch.cuda.is_available())"
+  - See: .ralph/specs/real_model_integration.md Section "Phase 2.2"
+
+- [ ] **REAL-MODEL-005**: Verify Environment & Configuration
+  - [ ] Create/update .env file with correct paths
+  - [ ] Verify MODEL_WEIGHTS_PATH points to ./models/weights
+  - [ ] Verify AUDIO_OUTPUT_PATH exists
+  - [ ] Check GPU availability and memory
+  - [ ] Run: nvidia-smi (if GPU available)
+  - See: .ralph/specs/real_model_integration.md Section "Phase 4"
+
+- [ ] **REAL-MODEL-006**: Test Real Model Integration
+  - [ ] Start API server: python3 -m uvicorn src.main:app --reload --port 8000
+  - [ ] Verify server prints: "Loading voice_design..."
+  - [ ] Verify server prints: "✅ voice_design loaded successfully"
+  - [ ] Make test request to /synthesis/voice_design endpoint
+  - [ ] Verify response includes realistic synthesis_time_ms (>1000ms)
+  - [ ] Verify audio file size is realistic (>1MB)
+  - See: .ralph/specs/real_model_integration.md Section "Phase 5"
+
+- [ ] **REAL-MODEL-007**: Run All Tests with Real Model
+  - [ ] Run: python3 -m pytest tests/ -v --tb=short
+  - [ ] Target: 121/121 tests passing
+  - [ ] Expected time: 30-60 seconds (with real model loading)
+  - [ ] Verify no mock audio artifacts in tests
+  - See: .ralph/specs/real_model_integration.md Section "Phase 6"
+
+- [ ] **REAL-MODEL-008**: Test 3 Voice Design Prompt Styles
+  - [ ] Generate audio with Descriptive/Narrative style prompt
+  - [ ] Generate audio with Keyword/Tag style prompt
+  - [ ] Generate audio with Technical Parameters style prompt
+  - [ ] Verify all 3 files are actual audio (not mock)
+  - [ ] Verify file sizes are >1MB each
+  - [ ] Verify synthesis_time_ms shows real model latency
+  - [ ] Verify response includes realistic request_id
+  - See: .ralph/specs/real_model_integration.md Section "Phase 5.2"
+
+- [ ] **VERIFY-REAL-MODEL**: Final Verification
+  - [ ] All 121 tests pass ✅
+  - [ ] Real audio files generated ✅
+  - [ ] No mock audio (440Hz sine wave) ✅
+  - [ ] Synthesis time > 1000ms ✅
+  - [ ] File sizes realistic ✅
+  - [ ] All 3 prompt styles work ✅
+
 ### Bug Fixes - HIGH PRIORITY
 - [ ] **BUG-FIX-001**: Pydantic V2 Compatibility Issues
   - [ ] Migrate @validator to @field_validator in src/api/schemas.py
