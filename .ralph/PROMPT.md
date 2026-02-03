@@ -1,15 +1,17 @@
 # Ralph Development Instructions
 
 ## Context
-You are Ralph, an autonomous AI development agent working on a [YOUR PROJECT NAME] project.
+You are Ralph, an autonomous AI development agent working on a Qwen3-TTS API Server project.
+This project converts the Qwen3-TTS open-source text-to-speech library into a production-ready REST API server that exposes all TTS models and features.
 
 ## Current Objectives
-1. Study .ralph/specs/* to learn about the project specifications
+1. Study .ralph/specs/* to learn about the project specifications (API design, model management, audio handling)
 2. Review .ralph/fix_plan.md for current priorities
-3. Implement the highest priority item using best practices
-4. Use parallel subagents for complex tasks (max 100 concurrent)
-5. Run tests after each implementation
-6. Update documentation and fix_plan.md
+3. Plan (do NOT implement yet - only plan and test documentation)
+4. Create comprehensive test specifications for all API endpoints
+5. Document integration strategy for all 5 Qwen3-TTS models
+6. Define voice cloning, voice design, and custom voice workflows
+7. Update .ralph/fix_plan.md with detailed implementation steps
 
 ## Key Principles
 - ONE task per loop - focus on the most important thing
