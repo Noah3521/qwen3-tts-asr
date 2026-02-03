@@ -127,14 +127,18 @@ async def synthesize_voice_design(
     # Check for voice description quality warnings
     warnings = get_voice_description_warnings(request.voice_description)
 
-    # Load model (will use mock for MVP)
+    # Load model (will use real or mock)
     model = manager.load_model(request.model_id)
 
-    # Generate audio (mock for MVP)
-    # Estimate duration based on text length: ~3.5 words per second
-    word_count = len(request.text.split())
-    estimated_duration = max(1.0, word_count / 3.5)
-    audio_data = generate_mock_audio(estimated_duration)
+    # Generate audio (real or mock synthesis)
+    audio_data = manager.synthesize(
+        model_id=request.model_id,
+        text=request.text,
+        language=language,
+        voice_description=request.voice_description,
+        speed=request.speed,
+        temperature=request.temperature,
+    )
 
     # Save audio file
     audio_path = save_audio_file(audio_data, settings.AUDIO_SAMPLE_RATE_HZ, "voice_design")
@@ -201,13 +205,17 @@ async def synthesize_custom_voice(
     if not is_valid:
         raise ModelNotFoundException(request.model_id)
 
-    # Load model (will use mock for MVP)
+    # Load model (will use real or mock)
     model = manager.load_model(request.model_id)
 
-    # Generate audio (mock for MVP)
-    word_count = len(request.text.split())
-    estimated_duration = max(1.0, word_count / 3.5)
-    audio_data = generate_mock_audio(estimated_duration)
+    # Generate audio (real or mock synthesis)
+    audio_data = manager.synthesize(
+        model_id=request.model_id,
+        text=request.text,
+        language=language,
+        speaker_id=request.speaker_id,
+        speed=request.speed,
+    )
 
     # Save audio file
     audio_path = save_audio_file(audio_data, settings.AUDIO_SAMPLE_RATE_HZ, "custom_voice")
@@ -278,13 +286,16 @@ async def synthesize_voice_clone(
     if not is_valid:
         raise ModelNotFoundException(request.model_id)
 
-    # Load model (will use mock for MVP)
+    # Load model (will use real or mock)
     model = manager.load_model(request.model_id)
 
-    # Generate audio (mock for MVP)
-    word_count = len(request.text.split())
-    estimated_duration = max(1.0, word_count / 3.5)
-    audio_data = generate_mock_audio(estimated_duration)
+    # Generate audio (real or mock synthesis)
+    audio_data = manager.synthesize(
+        model_id=request.model_id,
+        text=request.text,
+        language=language,
+        speed=request.speed,
+    )
 
     # Save audio file
     audio_path = save_audio_file(audio_data, settings.AUDIO_SAMPLE_RATE_HZ, "voice_clone")

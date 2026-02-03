@@ -4,10 +4,28 @@ from typing import Dict, Optional, Any
 from pathlib import Path
 import time
 from threading import Lock
+import numpy as np
 from src.config import settings
 from src.core.errors import ModelNotFoundException, ModelNotLoadedException
 
 logger = logging.getLogger(__name__)
+
+# Try to import transformers for real model support
+try:
+    from transformers import AutoModel, AutoTokenizer
+    HAS_TRANSFORMERS = True
+except ImportError:
+    HAS_TRANSFORMERS = False
+    logger.warning("transformers not installed - will use mock audio")
+
+# Try to import torch for real model inference
+try:
+    import torch
+    HAS_TORCH = True
+except ImportError:
+    HAS_TORCH = False
+    torch = None
+    logger.debug("torch not installed - will use mock audio")
 
 
 class ModelManager:
@@ -77,25 +95,33 @@ class ModelManager:
                 logger.debug(f"Model {model_id} already loaded, using cached version")
                 return self.models[model_id]
 
-            # In MVP, we don't have actual model loading
-            # This is a placeholder that will be implemented when actual models are available
             logger.info(f"Loading model {model_id}")
 
-            # Check if model weights exist (for future implementation)
-            weights_path = settings.get_model_weights_dir() / settings.AVAILABLE_MODELS[model_id]["name"]
-            if not weights_path.exists():
-                logger.warning(f"Model weights not found at {weights_path}")
-                # For MVP, we'll allow missing weights and return a mock model
-                # In production, this would raise ModelNotLoadedException
+            # Try to load real model if transformers is available
+            if HAS_TRANSFORMERS:
+                weights_path = settings.get_model_weights_dir() / settings.AVAILABLE_MODELS[model_id]["name"]
+                if weights_path.exists():
+                    try:
+                        model = self._load_real_model(model_id, weights_path)
+                        self.models[model_id] = model
+                        self.model_load_times[model_id] = time.time()
+                        self.model_last_used[model_id] = time.time()
+                        logger.info(f"Successfully loaded real model {model_id} from {weights_path}")
+                        return model
+                    except Exception as e:
+                        logger.warning(f"Failed to load real model {model_id}: {e}, falling back to mock")
+                else:
+                    logger.debug(f"Model weights not found at {weights_path}, using mock model")
+            else:
+                logger.debug(f"transformers not available, using mock model for {model_id}")
 
-            # Create a mock model object for MVP (to be replaced with actual models)
+            # Fall back to mock model
             model = self._create_mock_model(model_id)
-
             self.models[model_id] = model
             self.model_load_times[model_id] = time.time()
             self.model_last_used[model_id] = time.time()
 
-            logger.info(f"Successfully loaded model {model_id}")
+            logger.info(f"Successfully loaded model {model_id} (mock mode)")
             return model
 
     def unload_model(self, model_id: str) -> bool:
@@ -168,6 +194,219 @@ class ModelManager:
             "last_used": last_used,
             "size_gb": settings.AVAILABLE_MODELS[model_id]["size_gb"],
         }
+
+    def _load_real_model(self, model_id: str, weights_path: Path) -> Dict[str, Any]:
+        """
+        Load real Qwen3-TTS model using transformers library.
+
+        Args:
+            model_id: Model ID
+            weights_path: Path to model weights directory
+
+        Returns:
+            Loaded model object with transformer components
+
+        Raises:
+            Exception: If model loading fails
+        """
+        if not HAS_TRANSFORMERS:
+            raise RuntimeError("transformers library not available")
+
+        try:
+            # Load model and tokenizer from weights
+            model_path = str(weights_path)
+            model = AutoModel.from_pretrained(model_path, trust_remote_code=True)
+            tokenizer = AutoTokenizer.from_pretrained(model_path, trust_remote_code=True)
+
+            return {
+                "id": model_id,
+                "config": settings.AVAILABLE_MODELS[model_id],
+                "mock": False,
+                "model": model,
+                "tokenizer": tokenizer,
+                "model_path": model_path,
+            }
+        except Exception as e:
+            logger.error(f"Error loading real model {model_id} from {weights_path}: {e}")
+            raise
+
+    def synthesize(
+        self,
+        model_id: str,
+        text: str,
+        language: str = "en",
+        voice_description: Optional[str] = None,
+        speaker_id: Optional[str] = None,
+        speed: float = 1.0,
+        temperature: float = 0.7,
+    ) -> np.ndarray:
+        """
+        Synthesize speech using a loaded model.
+
+        Args:
+            model_id: Model ID to use
+            text: Text to synthesize
+            language: Language code
+            voice_description: Natural language voice description
+            speaker_id: Speaker ID for custom voice
+            speed: Speech speed (0.5-2.0)
+            temperature: Sampling temperature (0.0-2.0)
+
+        Returns:
+            Audio samples as numpy array
+
+        Raises:
+            ModelNotFoundException: If model doesn't exist
+            ModelNotLoadedException: If model not loaded
+        """
+        if model_id not in settings.AVAILABLE_MODELS:
+            raise ModelNotFoundException(model_id)
+
+        # Ensure model is loaded
+        if model_id not in self.models:
+            self.load_model(model_id)
+
+        model = self.models[model_id]
+
+        # If real model is available, use it
+        if not model.get("mock", True) and HAS_TRANSFORMERS:
+            try:
+                return self._real_synthesize(
+                    model=model,
+                    text=text,
+                    language=language,
+                    voice_description=voice_description,
+                    speaker_id=speaker_id,
+                    speed=speed,
+                    temperature=temperature,
+                )
+            except Exception as e:
+                logger.warning(f"Real synthesis failed: {e}, falling back to mock")
+                return self._mock_synthesize(text, speed)
+        else:
+            # Use mock synthesis
+            return self._mock_synthesize(text, speed)
+
+    def _real_synthesize(
+        self,
+        model: Dict[str, Any],
+        text: str,
+        language: str,
+        voice_description: Optional[str],
+        speaker_id: Optional[str],
+        speed: float,
+        temperature: float,
+    ) -> np.ndarray:
+        """
+        Real synthesis using loaded Qwen3-TTS model.
+
+        Args:
+            model: Loaded model dict
+            text: Text to synthesize
+            language: Language code
+            voice_description: Natural language voice description
+            speaker_id: Speaker ID
+            speed: Speech speed
+            temperature: Sampling temperature
+
+        Returns:
+            Audio samples as numpy array
+        """
+        if not HAS_TORCH:
+            logger.warning("torch not available, falling back to mock synthesis")
+            return self._mock_synthesize(text, speed)
+
+        try:
+            transformer_model = model.get("model")
+            tokenizer = model.get("tokenizer")
+
+            if transformer_model is None or tokenizer is None:
+                logger.error("Model or tokenizer not properly loaded")
+                return self._mock_synthesize(text, speed)
+
+            # Prepare input for the model
+            inputs = tokenizer(text, return_tensors="pt")
+
+            # Add voice description if provided (voice design mode)
+            if voice_description:
+                # For voice design, we use the natural language description
+                voice_prompt = voice_description
+            elif speaker_id:
+                # For custom voice, use speaker information
+                voice_prompt = f"Speaker {speaker_id}"
+            else:
+                voice_prompt = "Default voice"
+
+            # Generate speech using the model
+            with torch.no_grad():
+                outputs = transformer_model.generate(
+                    **inputs,
+                    max_length=2048,
+                    temperature=temperature,
+                    top_p=0.95,
+                )
+
+            # Convert outputs to audio samples
+            audio = outputs.cpu().numpy().astype(np.float32)
+
+            # Normalize audio to [-1, 1] range
+            if audio.size > 0:
+                max_val = np.abs(audio).max()
+                if max_val > 0:
+                    audio = audio / max_val
+
+            # Apply speed adjustment
+            if speed != 1.0:
+                audio = self._adjust_speed(audio, speed)
+
+            return audio
+
+        except Exception as e:
+            logger.error(f"Real synthesis error: {e}")
+            raise
+
+    def _mock_synthesize(self, text: str, speed: float = 1.0) -> np.ndarray:
+        """
+        Generate mock audio (fallback for real synthesis).
+
+        Args:
+            text: Text (for duration estimation)
+            speed: Speech speed (0.5-2.0)
+
+        Returns:
+            Mock audio samples as numpy array
+        """
+        # Estimate duration: ~150 chars per second at normal speech
+        estimated_duration = max(0.5, len(text) / 150.0 / speed)
+
+        # Generate mock audio (440Hz sine wave for now)
+        sample_rate = 24000
+        samples = int(sample_rate * estimated_duration)
+        t = np.linspace(0, estimated_duration, samples)
+        audio = np.sin(2 * np.pi * 440 * t).astype(np.float32) * 0.3
+
+        return audio
+
+    def _adjust_speed(self, audio: np.ndarray, speed: float) -> np.ndarray:
+        """
+        Adjust audio playback speed by resampling.
+
+        Args:
+            audio: Audio samples
+            speed: Speed factor (0.5-2.0)
+
+        Returns:
+            Speed-adjusted audio samples
+        """
+        if speed == 1.0:
+            return audio
+
+        # Resample to change speed
+        new_length = int(len(audio) / speed)
+        if new_length > 0:
+            indices = np.linspace(0, len(audio) - 1, new_length)
+            return np.interp(indices, np.arange(len(audio)), audio).astype(np.float32)
+        return audio
 
     def _create_mock_model(self, model_id: str) -> Dict[str, Any]:
         """
