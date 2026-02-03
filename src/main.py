@@ -5,6 +5,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException
 from src.config import settings
 from src.core.errors import TtsException
 from src.api.routes import health, synthesis, speakers, audio
@@ -84,16 +85,74 @@ async def tts_exception_handler(request: Request, exc: TtsException):
     )
 
 
+def get_error_code_from_validation_error(exc: RequestValidationError) -> str:
+    """Map Pydantic validation errors to specific error codes."""
+    for error in exc.errors():
+        # loc is a tuple of field names, may include 'body' prefix
+        loc = error.get("loc", ())
+        # Get the actual field name (skip 'body' if present)
+        field = None
+        for item in loc:
+            if item != "body":
+                field = item
+                break
+
+        # voice_description specific errors
+        if field == "voice_description":
+            return "INVALID_VOICE_DESCRIPTION"
+
+        # text specific errors
+        if field == "text":
+            return "INVALID_TEXT"
+
+        # language specific errors
+        if field == "language":
+            return "INVALID_LANGUAGE"
+
+        # speed/temperature errors
+        if field in ["speed", "temperature"]:
+            return "INVALID_PARAMETER"
+
+    return "INVALID_REQUEST"
+
+
 @app.exception_handler(RequestValidationError)
 async def validation_exception_handler(request: Request, exc: RequestValidationError):
     """Handle validation errors."""
+    # Get specific error code
+    error_code = get_error_code_from_validation_error(exc)
+
+    # Convert errors to JSON-serializable format
+    errors = []
+    for error in exc.errors():
+        error_dict = {
+            "field": ".".join(str(loc) for loc in error.get("loc", [])),
+            "type": error.get("type", "unknown"),
+            "message": error.get("msg", "Validation error")
+        }
+        errors.append(error_dict)
+
     return JSONResponse(
         status_code=status.HTTP_400_BAD_REQUEST,
         content={
             "status": "error",
-            "error_code": "INVALID_REQUEST",
-            "message": "Invalid request format",
-            "details": exc.errors(),
+            "error_code": error_code,
+            "message": errors[0]["message"] if errors else "Validation error",
+            "details": errors,
+            "request_id": getattr(request.state, "request_id", "unknown"),
+        },
+    )
+
+
+@app.exception_handler(HTTPException)
+async def http_exception_handler(request: Request, exc: HTTPException):
+    """Handle HTTP exceptions (404, etc)."""
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={
+            "status": "error",
+            "error_code": "NOT_FOUND" if exc.status_code == 404 else "HTTP_ERROR",
+            "message": exc.detail or "HTTP error",
             "request_id": getattr(request.state, "request_id", "unknown"),
         },
     )

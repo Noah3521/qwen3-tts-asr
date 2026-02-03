@@ -1,7 +1,7 @@
 """Pydantic models for API request/response validation."""
 from typing import Optional, List, Dict, Any
 from datetime import datetime
-from pydantic import BaseModel, Field, validator
+from pydantic import BaseModel, Field, field_validator, ConfigDict
 from src.config import settings
 
 
@@ -37,6 +37,8 @@ class ModelsResponse(BaseModel):
 class VoiceDesignRequest(BaseModel):
     """Voice design synthesis request."""
 
+    model_config = ConfigDict(str_strip_whitespace=True)
+
     text: str = Field(..., min_length=1, max_length=1000, description="Text to synthesize")
     language: str = Field(..., description="Language code")
     voice_description: str = Field(
@@ -51,8 +53,9 @@ class VoiceDesignRequest(BaseModel):
     )
     model_id: str = Field(default="voice_design", description="Model to use")
 
-    @validator("language")
-    def validate_language(cls, v):
+    @field_validator("language")
+    @classmethod
+    def validate_language(cls, v: str) -> str:
         if v.lower() not in settings.SUPPORTED_LANGUAGES:
             raise ValueError(f"Unsupported language: {v}")
         return v.lower()
@@ -72,6 +75,8 @@ class VoiceDesignResponse(BaseModel):
 class CustomVoiceRequest(BaseModel):
     """Custom voice synthesis request."""
 
+    model_config = ConfigDict(str_strip_whitespace=True)
+
     text: str = Field(..., min_length=1, max_length=1000, description="Text to synthesize")
     language: str = Field(..., description="Language code")
     speaker_id: str = Field(..., description="Speaker preset ID")
@@ -82,14 +87,16 @@ class CustomVoiceRequest(BaseModel):
     emotion: str = Field(default="neutral", description="Emotional tone")
     model_id: str = Field(default="custom_voice_large", description="Model to use")
 
-    @validator("language")
-    def validate_language(cls, v):
+    @field_validator("language")
+    @classmethod
+    def validate_language(cls, v: str) -> str:
         if v.lower() not in settings.SUPPORTED_LANGUAGES:
             raise ValueError(f"Unsupported language: {v}")
         return v.lower()
 
-    @validator("emotion")
-    def validate_emotion(cls, v):
+    @field_validator("emotion")
+    @classmethod
+    def validate_emotion(cls, v: str) -> str:
         if v.lower() not in settings.SUPPORTED_EMOTIONS:
             raise ValueError(f"Unsupported emotion: {v}")
         return v.lower()
@@ -137,13 +144,16 @@ class VoiceCloneUploadResponse(BaseModel):
 class VoiceCloneCreatePromptRequest(BaseModel):
     """Voice clone prompt creation request."""
 
+    model_config = ConfigDict(str_strip_whitespace=True)
+
     reference_audio_path: str = Field(..., description="Path to reference audio file")
     speaker_name: str = Field(..., description="Name for cloned voice")
     language: str = Field(..., description="Language code")
     model_id: str = Field(default="voice_clone_large", description="Model to use")
 
-    @validator("language")
-    def validate_language(cls, v):
+    @field_validator("language")
+    @classmethod
+    def validate_language(cls, v: str) -> str:
         if v.lower() not in settings.SUPPORTED_LANGUAGES:
             raise ValueError(f"Unsupported language: {v}")
         return v.lower()
@@ -163,6 +173,8 @@ class VoiceCloneCreatePromptResponse(BaseModel):
 class VoiceCloneSynthesisRequest(BaseModel):
     """Voice clone synthesis request."""
 
+    model_config = ConfigDict(str_strip_whitespace=True)
+
     text: str = Field(..., min_length=1, max_length=1000, description="Text to synthesize")
     language: str = Field(..., description="Language code")
     voice_clone_id: str = Field(..., description="Voice clone ID")
@@ -170,14 +182,16 @@ class VoiceCloneSynthesisRequest(BaseModel):
     emotion: str = Field(default="neutral", description="Emotional tone")
     model_id: str = Field(default="voice_clone_large", description="Model to use")
 
-    @validator("language")
-    def validate_language(cls, v):
+    @field_validator("language")
+    @classmethod
+    def validate_language(cls, v: str) -> str:
         if v.lower() not in settings.SUPPORTED_LANGUAGES:
             raise ValueError(f"Unsupported language: {v}")
         return v.lower()
 
-    @validator("emotion")
-    def validate_emotion(cls, v):
+    @field_validator("emotion")
+    @classmethod
+    def validate_emotion(cls, v: str) -> str:
         if v.lower() not in settings.SUPPORTED_EMOTIONS:
             raise ValueError(f"Unsupported emotion: {v}")
         return v.lower()

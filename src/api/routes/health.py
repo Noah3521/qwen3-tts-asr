@@ -1,5 +1,5 @@
 """Health and status check endpoints."""
-from datetime import datetime
+from datetime import datetime, timezone
 from fastapi import APIRouter, Depends
 from src.config import settings
 from src.api.schemas import HealthResponse, ModelsResponse, ModelInfo
@@ -29,7 +29,7 @@ async def health_check() -> HealthResponse:
     """
     return HealthResponse(
         status="healthy",
-        timestamp=datetime.utcnow(),
+        timestamp=datetime.now(timezone.utc),
         version=settings.API_VERSION,
     )
 
