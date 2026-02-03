@@ -7,7 +7,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from src.config import settings
 from src.core.errors import TtsException
-from src.api.routes import health
+from src.api.routes import health, synthesis, speakers, audio
 from src.models.model_manager import ModelManager
 
 # Configure logging
@@ -30,6 +30,7 @@ async def lifespan(app: FastAPI):
     logger.info("Starting Qwen3-TTS API Server...")
     model_manager = ModelManager()
     health.model_manager = model_manager
+    synthesis.model_manager = model_manager
 
     # Load models on startup if configured
     for model_id in settings.MODEL_AUTO_LOAD_ON_STARTUP:
@@ -116,6 +117,9 @@ async def general_exception_handler(request: Request, exc: Exception):
 
 # Include routers
 app.include_router(health.router)
+app.include_router(synthesis.router)
+app.include_router(speakers.router)
+app.include_router(audio.router)
 
 # For testing
 if __name__ == "__main__":
