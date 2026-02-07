@@ -19,7 +19,7 @@ def get_model_manager() -> ModelManager:
     return model_manager
 
 
-@router.get("/health", response_model=HealthResponse)
+@router.get("/health", response_model=HealthResponse, summary="서버 상태 확인")
 async def health_check() -> HealthResponse:
     """
     Check API server health.
@@ -34,7 +34,7 @@ async def health_check() -> HealthResponse:
     )
 
 
-@router.get("/models", response_model=ModelsResponse)
+@router.get("/models", response_model=ModelsResponse, summary="사용 가능한 모델 목록 조회")
 async def get_models(manager: ModelManager = Depends(get_model_manager)) -> ModelsResponse:
     """
     Get list of available models and their status.

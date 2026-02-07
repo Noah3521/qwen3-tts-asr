@@ -33,7 +33,7 @@ wheels/
 
 # Project-specific
 models/weights/  # Large model files not in repo
-outputs/synthesis/
+outputs/
 uploads/
 logs/
 *.log

@@ -25,7 +25,7 @@ def get_request_id(request: Request) -> str:
     return getattr(request.state, "request_id", str(uuid.uuid4())[:12])
 
 
-@router.get("/speakers", response_model=SpeakersResponse)
+@router.get("/speakers", response_model=SpeakersResponse, summary="화자 프리셋 목록 조회")
 async def list_speakers(request: Request) -> SpeakersResponse:
     """
     List available speaker presets.
@@ -53,7 +53,11 @@ async def list_speakers(request: Request) -> SpeakersResponse:
     return SpeakersResponse(speakers=speakers)
 
 
-@router.post("/voice_clone/upload_reference", response_model=VoiceCloneUploadResponse)
+@router.post(
+    "/voice_clone/upload_reference",
+    response_model=VoiceCloneUploadResponse,
+    summary="음성 복제용 참조 오디오 업로드",
+)
 async def upload_reference_audio(
     file: UploadFile = File(...),
     speaker_name: str = Form(...),
@@ -115,7 +119,11 @@ async def upload_reference_audio(
         raise InvalidVoiceCloneException(f"Upload failed: {str(e)}")
 
 
-@router.post("/voice_clone/create_prompt", response_model=VoiceCloneCreatePromptResponse)
+@router.post(
+    "/voice_clone/create_prompt",
+    response_model=VoiceCloneCreatePromptResponse,
+    summary="참조 오디오로 음성 복제 프롬프트 생성",
+)
 async def create_voice_clone_prompt(
     request_body: VoiceCloneCreatePromptRequest,
     request: Request,

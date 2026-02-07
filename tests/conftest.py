@@ -1,14 +1,30 @@
 """Pytest configuration and fixtures."""
 import pytest
+import numpy as np
+from unittest.mock import MagicMock
 from fastapi.testclient import TestClient
 from src.main import app
 from src.config import settings
+from src.api.routes.synthesis import get_model_manager
+
+
+def _make_mock_model_manager():
+    """Create a mock ModelManager that returns instant mock audio."""
+    mock_mgr = MagicMock()
+    mock_mgr.load_model.return_value = {"id": "mock", "mock": True}
+    mock_mgr.synthesize.side_effect = lambda **kw: (
+        np.sin(np.linspace(0, 1, 24000, dtype=np.float32)) * 0.3
+    )
+    return mock_mgr
 
 
 @pytest.fixture
 def client():
-    """FastAPI test client."""
-    return TestClient(app)
+    """FastAPI test client with mocked ModelManager."""
+    mock_mgr = _make_mock_model_manager()
+    app.dependency_overrides[get_model_manager] = lambda: mock_mgr
+    yield TestClient(app)
+    app.dependency_overrides.pop(get_model_manager, None)
 
 
 @pytest.fixture

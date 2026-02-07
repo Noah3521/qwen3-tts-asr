@@ -10,6 +10,7 @@ from src.config import settings
 from src.core.errors import TtsException
 from src.api.routes import health, synthesis, speakers, audio
 from src.models.model_manager import ModelManager
+from src.models.aligner_manager import AlignerManager
 
 # Configure logging
 logging.basicConfig(
@@ -18,20 +19,23 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
-# Global model manager
+# Global managers
 model_manager: ModelManager = None
+aligner_manager: AlignerManager = None
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Application lifespan management."""
-    global model_manager
+    global model_manager, aligner_manager
 
     # Startup
     logger.info("Starting Qwen3-TTS API Server...")
     model_manager = ModelManager()
+    aligner_manager = AlignerManager()
     health.model_manager = model_manager
     synthesis.model_manager = model_manager
+    synthesis.aligner_manager = aligner_manager
 
     # Load models on startup if configured
     for model_id in settings.MODEL_AUTO_LOAD_ON_STARTUP:
@@ -53,9 +57,27 @@ async def lifespan(app: FastAPI):
 # Create FastAPI application
 app = FastAPI(
     title="Qwen3-TTS API Server",
-    description="Production-ready REST API for Qwen3-TTS text-to-speech models",
+    description=(
+        "Qwen3-TTS 모델 기반 음성 합성(Text-to-Speech) REST API 서버입니다.\n\n"
+        "## 주요 기능\n"
+        "- **Voice Design** — 자연어 음성 설명으로 새로운 음성 생성\n"
+        "- **Custom Voice** — 사전 정의된 화자 프리셋으로 합성\n"
+        "- **Voice Clone** — 참조 오디오를 이용한 음성 복제\n"
+        "- **All-in-One** — 음성 합성 + 글자 단위 타임스탬프 + SRT 자막을 한번에\n\n"
+        "## 지원 언어\n"
+        "중국어(zh), 영어(en), 일본어(ja), 한국어(ko), 독일어(de), "
+        "프랑스어(fr), 러시아어(ru), 포르투갈어(pt), 스페인어(es), 이탈리아어(it)\n\n"
+        "## 글자 단위 타임스탬프\n"
+        "CJK 언어(한/중/일)는 글자 단위, 그 외 언어는 단어 단위 타임스탬프를 반환합니다."
+    ),
     version=settings.API_VERSION,
     lifespan=lifespan,
+    openapi_tags=[
+        {"name": "health", "description": "서버 상태 확인 및 모델 정보 조회"},
+        {"name": "synthesis", "description": "음성 합성 (TTS) 엔드포인트"},
+        {"name": "speakers", "description": "화자 프리셋 목록 및 음성 복제 관리"},
+        {"name": "audio", "description": "생성된 오디오 파일 조회/다운로드/삭제"},
+    ],
 )
 
 

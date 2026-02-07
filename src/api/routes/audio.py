@@ -31,7 +31,7 @@ def extract_audio_id_from_path(path: str) -> str:
     return Path(path).stem
 
 
-@router.get("/audio/list", response_model=AudioListResponse)
+@router.get("/audio/list", response_model=AudioListResponse, summary="생성된 오디오 파일 목록 조회")
 async def list_audio_files_endpoint(request: Request) -> AudioListResponse:
     """
     List all generated audio files.
@@ -71,7 +71,7 @@ async def list_audio_files_endpoint(request: Request) -> AudioListResponse:
     )
 
 
-@router.get("/audio/{audio_id}")
+@router.get("/audio/{audio_id}", summary="오디오 파일 다운로드")
 async def get_audio_file(audio_id: str, request: Request) -> FileResponse:
     """
     Download generated audio file.
@@ -99,7 +99,7 @@ async def get_audio_file(audio_id: str, request: Request) -> FileResponse:
     raise FileNotFoundException(audio_id)
 
 
-@router.delete("/audio/{audio_id}", response_model=DeleteAudioResponse)
+@router.delete("/audio/{audio_id}", response_model=DeleteAudioResponse, summary="오디오 파일 삭제")
 async def delete_audio_file_endpoint(audio_id: str, request: Request) -> DeleteAudioResponse:
     """
     Delete generated audio file.
